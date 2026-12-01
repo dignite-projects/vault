@@ -50,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returns the `curl` command) and named by id; a submitted original is kept as an upload keeps its file, under the same
   type, size and duplicate checks. The links are Dignite Blob Management upload tickets: **a host installs
   `Dignite.Abp.BlobManagement.Application`, `.HttpApi` and `.EntityFrameworkCore` (a migration adds its two tables) and
-  declares the managed container `extract-submissions`**; until Blob Management has a stable release its packages come
+  declares the managed container `vault-extract-submissions`**; until Blob Management has a stable release its packages come
   from abp-modules' GitHub Packages feed (`GITHUB_PACKAGES_TOKEN` to restore). See
   [Submitting Processed Content](docs/en/documents/submitting-content.md).
 

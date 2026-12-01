@@ -166,7 +166,7 @@ namespace Dignite.Vault.Extract.Host;
     typeof(AbpNotificationCenterHttpApiModule),
     typeof(AbpNotificationCenterEntityFrameworkCoreModule),
 
-    // Blob Management: the staging area of submission uploads (the extract-submissions container below). Its HTTP API
+    // Blob Management: the staging area of submission uploads (the vault-extract-submissions container below). Its HTTP API
     // serves the anonymous upload endpoint the links point at.
     typeof(BlobManagementApplicationModule),
     typeof(BlobManagementHttpApiModule),

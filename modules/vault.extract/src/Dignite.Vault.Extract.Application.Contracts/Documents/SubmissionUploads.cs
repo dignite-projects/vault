@@ -47,7 +47,7 @@ public static class DocumentSubmissionConsts
     /// The managed container submission uploads are staged in until the submission takes them. A stored name: the host
     /// declares a container of exactly this name, and renaming it strands the staged files.
     /// </summary>
-    public const string UploadContainerName = "extract-submissions";
+    public const string UploadContainerName = "vault-extract-submissions";
 
     /// <summary>How long a submission upload link is accepted, in seconds.</summary>
     public const int UploadLinkLifetimeSeconds = 600;
