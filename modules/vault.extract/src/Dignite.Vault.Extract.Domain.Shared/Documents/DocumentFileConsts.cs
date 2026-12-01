@@ -8,5 +8,5 @@ public static class DocumentFileConsts
     /// (<c>FileOrigin.FileId</c>). A stored name: the host declares a container of exactly this name, and renaming it
     /// strands every file in it.
     /// </summary>
-    public const string ContainerName = "extract-files";
+    public const string ContainerName = "vault-extract-files";
 }

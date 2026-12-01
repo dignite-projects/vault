@@ -364,7 +364,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [Long Tables](docs/en/documents/document-types.md#long-tables).
 
 - **Documents keep their files in Blob Management.** An upload's original, a submitted original and a page-range
-  sub-document's cut are stored by Dignite Blob Management in the managed container `extract-files`
+  sub-document's cut are stored by Dignite Blob Management in the managed container `vault-extract-files`
   (`DocumentFileConsts.ContainerName`), by id: `FileOrigin.FileId`, a new column (migration `Added_FileOrigin_FileId`).
   The file goes to the recycle bin with its document (a sub-document withdrawn by a re-parse or reclassification too),
   comes back with a restore, and is deleted for good with it; it counts toward the tenant's `BlobManagement.StorageSize`,
@@ -373,9 +373,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without a file of its own, seeded from its text. **Whoever holds `BlobManagement.Containers` can list and download
   every document file**, whatever the document-type permissions say: grant it only to those who may read every document.
   **Every host now installs `Dignite.Abp.BlobManagement.Application` and `.EntityFrameworkCore`** (no longer only to
-  take submissions) **and declares the container `extract-files` with the "any" preset**; without it, uploads fail.
+  take submissions) **and declares the container `vault-extract-files` with the "any" preset**; without it, uploads fail.
   Files stored before name theirs by `FileOrigin.BlobName` in `extract-documents`, and `--migrate-database` moves
-  them: in every layer that has any, it queues a low-priority job that copies each file into `extract-files`,
+  them: in every layer that has any, it queues a low-priority job that copies each file into `vault-extract-files`,
   verified against the hash recorded at upload, points the document at it, and only then deletes the old blob, once
   no other document names it (recycle-bin documents included, with their file in the recycle bin). A sub-document
   spawned under #481 can name its source's blob; a permanent delete now keeps such a blob for the other document too. A file that cannot be moved stays where it is,
