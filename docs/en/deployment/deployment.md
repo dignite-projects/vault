@@ -17,7 +17,7 @@ This page covers what a host operator configures to run the Dignite Vault host: 
 Dignite Vault host (ASP.NET Core)
   ├─► SQL Server ─── application data: documents, types and fields, identity, OpenIddict,
   │                  background jobs, event outbox and inbox, notifications
-  ├─► BLOB storage ─ original files (Blob Management container "extract-files"),
+  ├─► BLOB storage ─ original files (Blob Management container "vault-extract-files"),
   │                   parse layouts and older originals (container "extract-documents")
   ├─► LLM provider ─ classification, field extraction, segmentation, titles (IChatClient)
   └─► OCR provider ─ Vision-LLM (default) / PaddleOCR sidecar / Azure Document Intelligence
@@ -65,13 +65,13 @@ Index indexes a document when Extract releases it (`DocumentReadyEto`) and follo
 
 ## Original File Storage
 
-Every document's original file, and the file of each sub-document cut out of a bundle by its pages, is kept by [Dignite Blob Management](https://github.com/dignite-projects/abp-modules) in the managed container `extract-files`, by id: the document's `FileOrigin.FileId` names it. Text extraction reads it, re-parse reads it again, and the document detail page downloads it, so losing it breaks those features for every stored document.
+Every document's original file, and the file of each sub-document cut out of a bundle by its pages, is kept by [Dignite Blob Management](https://github.com/dignite-projects/abp-modules) in the managed container `vault-extract-files`, by id: the document's `FileOrigin.FileId` names it. Text extraction reads it, re-parse reads it again, and the document detail page downloads it, so losing it breaks those features for every stored document.
 
 - The file follows its document: it goes to the recycle bin with it, keeping its bytes, comes back with a restore, and is deleted for good, bytes and all, when the document is.
 - It counts toward the tenant's Blob Management storage (`BlobManagement.StorageSize`). An upload that would exceed it is refused with `BlobManagement:StorageQuotaExceeded`; a tenant with `BlobManagement.Enable` switched off cannot upload, read or delete document files. A bundle's page cut stores those pages a second time: when Blob Management refuses it, the sub-document is created without a file of its own, from its text, like a constituent that has no pages.
 - Blob Management detects the type from the bytes and reconciles it with the file name's extension: a file whose bytes are not what its extension says is refused with `Dignite.Abp.BlobStoring:ContentTypeMismatch`.
-- **Whoever holds `BlobManagement.Containers` reads every document's file.** It is Blob Management's management permission: its page lists every managed container, `extract-files` included, and downloads any file in it, whatever Extract's [document-type permissions](../configuration/document-type-permissions.md) and ownership rules say. Grant it only to those who may read every document of the tenant.
-- Users cannot rename or delete a file on that page. An OAuth client granted `BlobManagement.Container.Files` on `extract-files` can, and a document whose file was removed that way reports it missing (`Extract:DocumentNoSourceBlob`).
+- **Whoever holds `BlobManagement.Containers` reads every document's file.** It is Blob Management's management permission: its page lists every managed container, `vault-extract-files` included, and downloads any file in it, whatever Extract's [document-type permissions](../configuration/document-type-permissions.md) and ownership rules say. Grant it only to those who may read every document of the tenant.
+- Users cannot rename or delete a file on that page. An OAuth client granted `BlobManagement.Container.Files` on `vault-extract-files` can, and a document whose file was removed that way reports it missing (`Extract:DocumentNoSourceBlob`).
 
 The host installs `Dignite.Abp.BlobManagement.Application` and `.EntityFrameworkCore` and declares the container (the shipped host does, in `VaultExtractHostModule.ConfigureEfCore`):
 
@@ -93,11 +93,11 @@ Extract's own container `extract-documents` holds each document's parse layout (
 `--migrate-database` moves them. In every layer (the Host and each tenant) that still has a document naming its file by `BlobName`, it queues a low-priority background job, which the running host then works through a page of 50 documents at a time. For each document, recycle-bin ones included, it:
 
 1. reads the blob and checks its bytes against the SHA-256 recorded at upload (`FileOrigin.ContentHash`);
-2. stores them as a new file in `extract-files`, which Blob Management verifies against the same hash and counts for the document's owner;
+2. stores them as a new file in `vault-extract-files`, which Blob Management verifies against the same hash and counts for the document's owner;
 3. points the document at the new file, in one transaction under the document's write lock, after checking that the document still names the same blob; a document in the recycle bin gets its file in the recycle bin;
 4. once that has committed, deletes the blob, unless another document still names it.
 
-Two documents can name one blob: a sub-document spawned while `FileOrigin` was required (#481, on the way to 0.3.0), or given its source's file by that change's backfill script, names its source's blob, and #487 kept it so. Each of the two gets a file of its own in `extract-files`, and the blob is deleted when the last of them has moved. A permanent delete keeps such a blob for the document that still names it in the same way.
+Two documents can name one blob: a sub-document spawned while `FileOrigin` was required (#481, on the way to 0.3.0), or given its source's file by that change's backfill script, names its source's blob, and #487 kept it so. Each of the two gets a file of its own in `vault-extract-files`, and the blob is deleted when the last of them has moved. A permanent delete keeps such a blob for the document that still names it in the same way.
 
 A file that cannot be moved stays where it is, still read from `extract-documents`, and the job logs a warning naming the document and the reason:
 
@@ -107,9 +107,9 @@ A file that cannot be moved stays where it is, still read from `extract-document
 | `ContentChanged` | Its bytes do not match the recorded hash. |
 | `Refused` with a code | Blob Management refused them: the tenant's storage is full (`BlobManagement:StorageQuotaExceeded`), Blob Management is switched off for it, or the bytes are not what the file name's extension says (`Dignite.Abp.BlobStoring:ContentTypeMismatch`). |
 
-Once the cause is fixed, the next `--migrate-database` tries again; a file already moved is not read again. Back up the BLOB storage before the first run: the bytes of a moved file live only in `extract-files` afterwards.
+Once the cause is fixed, the next `--migrate-database` tries again; a file already moved is not read again. Back up the BLOB storage before the first run: the bytes of a moved file live only in `vault-extract-files` afterwards.
 
-A failure in the middle of one document leaves a copy behind rather than losing one. A host that stops between steps 2 and 3 leaves the new file in `extract-files` with no document naming it, still counted toward the owner's storage, and the next run copies the blob again. A blob that cannot be deleted at step 4 is logged (`could not be deleted`) and stays in `extract-documents`, unread. Search the log for `could not be moved` as well as `was not moved`: the first is a failure the job did not expect, logged as an error with its exception.
+A failure in the middle of one document leaves a copy behind rather than losing one. A host that stops between steps 2 and 3 leaves the new file in `vault-extract-files` with no document naming it, still counted toward the owner's storage, and the next run copies the blob again. A blob that cannot be deleted at step 4 is logged (`could not be deleted`) and stays in `extract-documents`, unread. Search the log for `could not be moved` as well as `was not moved`: the first is a failure the job did not expect, logged as an error with its exception.
 
 Both containers use the storage provider beneath. The shipped host configures the **file system provider** as the default for every container, under `<content root>/App_Data/blobs`:
 
