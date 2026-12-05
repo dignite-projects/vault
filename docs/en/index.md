@@ -13,7 +13,7 @@ It is three products in one repository, sharing one version:
 
 - **Vault Parse** reads a file into a document tree and renders it as Markdown. Its OCR and digital engines are `Microsoft.Extensions.DocumentExtraction` clients behind one routing client ([Text Extraction](text-extraction/text-extraction.md)).
 - **Vault Extract** is the channel: upload, classification, field extraction, the review queue and the egress. Most pages here describe it.
-- **Vault Index** chunks and indexes every document Extract releases, and serves passages back as evidence, never a generated answer ([Index Search](egress/index-search.md)). It ships only inside the host for now.
+- **Vault Index** chunks and indexes every document Extract releases, and serves passages back as evidence, never a generated answer ([Index Search](egress/index-search.md)). It is not published as packages yet; this repository's host includes it.
 
 They are [ABP Framework](https://abp.io) application modules (ABP 11, .NET 11, Angular 22), licensed under LGPL-3.0-only.
 

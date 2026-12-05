@@ -13,7 +13,7 @@ For the architecture, the rules whose violation breaks something, and the securi
 |---------|--------------|----------------|
 | **Vault Parse** | Text extraction. Reads PDFs, images, Office files and more into a document tree (sections, tables, figures, source pages) and renders it as Markdown. The OCR and digital engines (Vision-LLM, PaddleOCR, Azure Document Intelligence, PDF, OpenXML, MarkItDown) are `Microsoft.Extensions.DocumentExtraction` clients behind one routing client. | `Dignite.Vault.Parse*` NuGet packages (ship with 0.7.0) |
 | **Vault Extract** | The channel. Upload, classification by the document types you define, field extraction by the schemas you define (with validation rules), sub-document splitting, an operator review queue, and the egress. | `Dignite.Vault.Extract.*` NuGet packages, `@dignite/ng.vault-extract` on npm |
-| **Vault Index** | Retrieval. Chunks, vectors and a full-text index over every released document; hybrid search, outline and read within each caller's read scope. It returns evidence (passages with their source and pages), never a generated answer. | Not published yet; ships in the host |
+| **Vault Index** | Retrieval. Chunks, vectors and a full-text index over every released document; hybrid search, outline and read within each caller's read scope. It returns evidence (passages with their source and pages), never a generated answer. | Not published as packages yet. This repository's host includes it |
 
 Dependencies run one way: Index uses Extract's contracts, Extract uses Parse, never the reverse. CI checks it.
 
@@ -63,7 +63,7 @@ Business modules (contract management, invoice management, HR records and the li
 
 ## Use it as a module
 
-The server side is the `Dignite.Vault.Extract.*` NuGet packages plus the `Dignite.Vault.Parse*` engines they read documents with; the Angular operator UI is `@dignite/ng.vault-extract`. Vault Index is not published yet. This repository's host (`src/Dignite.Vault.Extract.Host/`) is one host built from them. To add the modules to an ABP application of your own, see [Installation](./docs/en/get-started/installation.md).
+The server side is the `Dignite.Vault.Extract.*` NuGet packages plus the `Dignite.Vault.Parse*` engines they read documents with; the Angular operator UI is `@dignite/ng.vault-extract`. Vault Index is not published as packages yet, so you get it only by running this repository's host (`src/Dignite.Vault.Extract.Host/`), which references the Index projects directly. To add Parse and Extract to an ABP application of your own, see [Installation](./docs/en/get-started/installation.md).
 
 ## Quick start (run this repository)
 
