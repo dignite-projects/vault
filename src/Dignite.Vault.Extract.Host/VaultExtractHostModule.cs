@@ -780,13 +780,21 @@ public class VaultExtractHostModule : AbpModule
         {
             throw new AbpException(
                 "VisionLlm is the configured OCR provider but Vault:Extract:VisionOcrModelId is not set. " +
-                "Point it at a vision-capable model (e.g. Qwen/Qwen3-VL-8B-Instruct on SiliconFlow) in " +
+                "Point it at a vision-capable model (e.g. deepseek-ai/DeepSeek-V4.1-Flash on SiliconFlow) in " +
                 "src/Dignite.Vault.Extract.Host/appsettings.secrets.json (git-ignored) or environment variables. " +
                 "See docs/en/text-extraction/ocr-vision-llm.md.");
         }
-        Decorate(context.Services.AddKeyedChatClient(
+        var vision = context.Services.AddKeyedChatClient(
             VisionLlmOcrConsts.VisionChatClientKey,
-            serviceProvider => serviceProvider.GetRequiredKeyedService<OpenAIClient>(LlmHttpClientName).GetChatClient(visionOcrModelId).AsIChatClient()));
+            serviceProvider => serviceProvider.GetRequiredKeyedService<OpenAIClient>(LlmHttpClientName).GetChatClient(visionOcrModelId).AsIChatClient());
+        // Provider quirk, opt-in: a hybrid model on SiliconFlow (DeepSeek-V4.x, Kimi-K2.x, Qwen3.5 and later) thinks
+        // before it transcribes unless the request says enable_thinking: false, which costs minutes per page and comes
+        // out of MaxOutputTokens. ReasoningEffort does not reach it there. Vision only: the text models are instruct models.
+        if (configuration.GetValue("Vault:Extract:VisionOcrDisableThinking", defaultValue: false))
+        {
+            vision.ConfigureOptions(DisableThinking);
+        }
+        Decorate(vision);
 
         // Vault Index's chat model: chunk enrichment (keywords, answerable questions) and section and document
         // summaries, consumed through VaultIndexConsts.ChatClientKey when an index profile switches them on. Optional,
@@ -1014,6 +1022,25 @@ public class VaultExtractHostModule : AbpModule
         throw new AbpException(
             $"Vault:Extract:ReasoningEffort must be one of {string.Join(", ", Enum.GetNames<ReasoningEffort>())}, " +
             $"or empty to send no reasoning effort; got '{value}'. See docs/en/configuration/ai-provider.md.");
+    }
+
+    /// <summary>
+    /// Adds <c>enable_thinking: false</c> to the chat-completions request, a provider extension the OpenAI protocol has
+    /// no field for. It goes through the request the OpenAI adapter starts from
+    /// (<see cref="ChatOptions.RawRepresentationFactory"/>), patched with the SDK's JSON patch, so the adapter still sets
+    /// the caller's output cap and temperature on it. Installed only with <c>Vault:Extract:VisionOcrDisableThinking</c>.
+    /// </summary>
+    private static void DisableThinking(ChatOptions options)
+    {
+        var previous = options.RawRepresentationFactory;
+        options.RawRepresentationFactory = client =>
+        {
+            var request = previous?.Invoke(client) as OpenAI.Chat.ChatCompletionOptions ?? new OpenAI.Chat.ChatCompletionOptions();
+#pragma warning disable SCME0001 // JsonPatch is the SDK's way to send a field it does not model.
+            request.Patch.Set("$.enable_thinking"u8, false);
+#pragma warning restore SCME0001
+            return request;
+        };
     }
 
     /// <summary>

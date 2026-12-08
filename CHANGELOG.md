@@ -337,6 +337,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   spends its reasoning tokens out of the output cap that field extraction and Vision-LLM OCR size for their visible
   output; set `None` for `gpt-6-luna`. Unset sends nothing, and the committed `appsettings.json` does not set it.
 
+- **Host: `Vault:Extract:VisionOcrDisableThinking`.** `true` sends `enable_thinking: false` with every request of the
+  vision client, through the OpenAI SDK's JSON patch on the request the adapter starts from, so the caller's output cap
+  and temperature still go out. A hybrid vision model on SiliconFlow thinks by default otherwise, and `ReasoningEffort`
+  does not reach it there. Default `false`. The recommended vision model on SiliconFlow is now
+  `deepseek-ai/DeepSeek-V4.1-Flash` with this switch on: on photographed payslips it read 94.8% of the values and
+  looped once in 30 runs (p90 45 s), where `Qwen/Qwen3-VL-32B-Instruct` read 82.7% and looped 16 times (p90 181 s). See
+  [Choosing a Vision Model](docs/en/text-extraction/ocr-vision-llm.md#choosing-a-vision-model).
+
 ### Changed
 
 - **The extraction model no longer reports validation warnings.** The field-extraction call asks for values and
