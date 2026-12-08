@@ -267,7 +267,7 @@ One `Vault:Extract` block serves all of them. To use a different model per workf
 
 - **Azure OpenAI**: set `Endpoint` to `https://<resource>.openai.azure.com/openai/deployments/<deployment>/` and use the deployment name as the model id. This is API-key authentication; for Microsoft Entra ID see [Going off-protocol](#going-off-protocol-non-openai-providers).
 - **Ollama (local)**: run `ollama serve`, set `Endpoint` to `http://localhost:11434/v1`, set `ApiKey` to any non-empty token (the `/v1` shim ignores it, but the OpenAI client rejects an empty key), and use a locally pulled model id.
-- **SiliconFlow**: set `Endpoint` to `https://api.siliconflow.cn/v1`, use SiliconFlow model ids (for example `deepseek-ai/DeepSeek-V3` for the structured client and `Qwen/Qwen3-VL-32B-Instruct` for vision), and set `UseLegacyMaxTokens` to `true`.
+- **SiliconFlow**: set `Endpoint` to `https://api.siliconflow.cn/v1`, use SiliconFlow model ids (for example `Qwen/Qwen3-30B-A3B-Instruct-2507` for the chat, title-generator and structured clients and `Qwen/Qwen3-VL-32B-Instruct` for vision; see [Picking a Chat Model](#picking-a-chat-model) for why not `deepseek-ai/DeepSeek-V3`), and set `UseLegacyMaxTokens` to `true`.
 - **Any OpenAI-compatible gateway** (OpenRouter, vLLM, LM Studio, and so on) works the same way; only the `Vault:Extract` keys change. If responses run past the cap the log reports, the gateway probably ignores `max_completion_tokens`: try `UseLegacyMaxTokens`.
 
 ## Going Off-Protocol (Non-OpenAI Providers)
