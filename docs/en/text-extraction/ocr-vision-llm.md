@@ -54,12 +54,31 @@ context.Services.AddKeyedChatClient(
 ```json
 "Vault": {
   "Extract": {
-    "VisionOcrModelId": "Qwen/Qwen3-VL-8B-Instruct"
+    "VisionOcrModelId": "deepseek-ai/DeepSeek-V4.1-Flash",
+    "VisionOcrDisableThinking": true
   }
 }
 ```
 
-> Use your provider's exact model id. The 8B tier gave the validated result above (about 6 s, structurally correct, occasional katakana glyph errors) at the lowest vision-tier cost. Move to a larger tier (for example 32B) when character precision matters more than latency and cost.
+> Use your provider's exact model id. `VisionOcrDisableThinking` sends `enable_thinking: false` with each OCR request; set it for a hybrid model that thinks by default (DeepSeek-V4.x, Kimi-K2.x, Qwen3.5 and later on SiliconFlow) and leave it off for a provider or model that does not know the field. A host of your own adds it as the shipped host's `ConfigureAI` does. See [AI Provider](../configuration/ai-provider.md#provider-wiring-extract).
+
+## Choosing a Vision Model
+
+Measured on SiliconFlow (December 2026) with this provider's own prompt, `temperature` 0, an output cap of 4,096 tokens and images shrunk to 1.5 megapixels: 5 phone photos of real payslips (two of them photos of a monitor) and 5 synthetic payslips and bank statements, three runs each, scored on whether the transcription holds the employer, dates, hours and every amount.
+
+| Model | Values read correctly | Looped or timed out | Photos only | p90 time |
+| --- | --- | --- | --- | --- |
+| `deepseek-ai/DeepSeek-V4.1-Flash`, thinking off | 94.8% | 1 of 30 | 89.7% | 45 s |
+| `Pro/moonshotai/Kimi-K2.6`, thinking off | 97.1% | 0 of 30 | 94.2% | 40 s |
+| `Qwen/Qwen3-VL-8B-Instruct` | 89.2% | 9 of 30 | 78.8% | 204 s |
+| `Qwen/Qwen3-VL-32B-Instruct` | 82.7% | 16 of 30 | 66.0% | 181 s |
+
+- **The Qwen3-VL models loop on photographed forms**: they write empty table rows until the output cap, the [repetition guard](#hallucination--repetition-loop-guard) discards the page, and the document is left without text. A first round over 14 models found the Qwen3.5, 3.6 and 3.8 vision models doing the same.
+- **DeepSeek-V4.1-Flash is the recommended model**: about a quarter of Kimi-K2.6's price for a few points less. Every error of both was on the two monitor photos.
+- **Both think by default.** Without `enable_thinking: false` a DeepSeek-V4.1-Flash call took 37 s and Kimi-K2.6 timed out at 300 s, and the reasoning spends `MaxOutputTokens`. Hence `VisionOcrDisableThinking`.
+- **Not measured**: other document kinds than payslips and statements, more than one employer's forms, and the provider's peak hours.
+
+The single-receipt result under [When to Use It](#when-to-use-it) predates this comparison.
 
 ## Configuration (`VisionLlmOcr`)
 
