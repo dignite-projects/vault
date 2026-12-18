@@ -347,6 +347,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Microsoft.Extensions.AI 11.1.0.** `Microsoft.Extensions.AI`, `.Abstractions`, `.OpenAI` and `.Evaluation*` move to
+  11.1.0, and `Microsoft.Extensions.DocumentExtraction.Abstractions`, `Microsoft.Extensions.Documents.Abstractions` and
+  `Microsoft.Extensions.DataIngestion*` to `11.1.0-preview.1.26607.12`; the document packages are still pre-release and
+  have no API change in this release. A consumer host references these at the same versions or later.
+
 - **The extraction model no longer reports validation warnings.** The field-extraction call asks for values and
   sources only, and `FieldValidationWarning` comes from validation rules alone. A check written into a field's
   description no longer produces a warning (see the deploy note). Measured on a 114-row bank statement extracted
